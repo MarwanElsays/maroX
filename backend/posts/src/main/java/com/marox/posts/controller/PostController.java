@@ -8,8 +8,7 @@ import com.marox.posts.service.PostService;
 import com.marox.posts.utilities.FileStorageUtil;
 import io.github.resilience4j.retry.annotation.Retry;
 import jakarta.validation.Valid;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -17,8 +16,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.core.io.Resource;
+
+import java.util.Collections;
 import java.util.List;
 
+@Slf4j
 @RestController
 @RequestMapping("/api")
 @Validated
@@ -31,8 +33,6 @@ public class PostController {
     @Autowired
     private FileStorageUtil fileStorageUtil;
 
-
-    private static final Logger logger = LoggerFactory.getLogger(PostController.class);
 
     @PostMapping("/createPost")
     public ResponseEntity<Long> createPost(@Valid @ModelAttribute PostRequestDto postDto) {
@@ -55,13 +55,13 @@ public class PostController {
     @Retry(name= "getPostsByUserId", fallbackMethod = "getPostsByUserIdFallback")
     @GetMapping("getPostsByUserId/{userId}")
     public ResponseEntity<List<PostResponseDto>> getPostsByUserId(@PathVariable Long userId) {
-        logger.debug("getPostsByUserId called");
+        log.debug("getPostsByUserId called");
         List<PostResponseDto> posts = postService.getPostsByUserId(userId);
         return new ResponseEntity<>(posts, HttpStatus.OK);
     }
     public ResponseEntity<List<PostResponseDto>> getPostsByUserIdFallback(@PathVariable Long userId, Throwable throwable) {
-        logger.debug("getPostsByUserId-Fallback called due to: {}", throwable.getMessage());
-        return new ResponseEntity<>(null, HttpStatus.OK);
+        log.debug("getPostsByUserId-Fallback called due to: {}", throwable.getMessage());
+        return ResponseEntity.ok(Collections.emptyList());
     }
     @PutMapping("updatePost/{postId}")
     public ResponseEntity<Void> updatePost(@Valid @ModelAttribute PostRequestDto postDto) {
@@ -78,14 +78,14 @@ public class PostController {
     @PostMapping("/likePost")
     public ResponseEntity<Void> likePost(@RequestParam("userId") Long userId, @RequestParam("postId") Long postId) {
         postService.likePost(userId, postId);
-        logger.info("Post with ID {} has been liked by user with ID {}", postId, userId);
+        log.info("Post with ID {} has been liked by user with ID {}", postId, userId);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
     @DeleteMapping("/unlikePost")
     public ResponseEntity<Void> unlikePost(@RequestParam("userId") Long userId, @RequestParam("postId") Long postId) {
         postService.unlikePost(userId, postId);
-        logger.info("Post with ID {} has been unliked by user with ID {}", postId, userId);
+        log.info("Post with ID {} has been unliked by user with ID {}", postId, userId);
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
     }
 

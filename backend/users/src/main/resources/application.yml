@@ -49,6 +49,29 @@ management:
   info:
     env:
       enabled: true
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+      deployment.environment: "development"
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 eureka:
   instance:
@@ -78,10 +101,10 @@ logging:
 resilience4j.circuitbreaker:
   configs:
     default:
-      slidingWindowSize: 10
-      permittedNumberOfCallsInHalfOpenState: 10
-      failureRateThreshold: 70
-      waitDurationInOpenState: 5000
+      slidingWindowSize: 10                         # look at the last 10 calls
+      permittedNumberOfCallsInHalfOpenState: 10     # allow 10 test calls when half-open
+      failureRateThreshold: 70                      # open if 70% or more of calls fail
+      waitDurationInOpenState: 5s                   # stay open for 5 seconds
 
 resilience4j.retry:
   configs:
@@ -103,6 +126,6 @@ resilience4j.retry:
 resilience4j.ratelimiter:
   configs:
     default:
-      timeoutDuration: 1000
-      limitRefreshPeriod: 5000
-      limitForPeriod: 1
+      timeoutDuration: 1s      # wait up to 1 second for a permit (when no permits available)
+      limitRefreshPeriod: 1s   # permits reset every 1 seconds
+      limitForPeriod: 1        # 1 call allowed per period

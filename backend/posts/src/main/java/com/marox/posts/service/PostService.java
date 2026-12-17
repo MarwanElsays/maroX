@@ -12,6 +12,7 @@ import com.marox.posts.repository.PostRepository;
 import com.marox.posts.service.client.comments.CommentsFeignClient;
 import com.marox.posts.service.client.users.UsersFeignClient;
 import com.marox.posts.utilities.FileStorageUtil;
+import io.micrometer.core.instrument.MeterRegistry;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -35,6 +36,8 @@ public class PostService {
     private CommentsFeignClient commentsFeignClient;
     @Autowired
     private FileStorageUtil fileStorageUtil;
+    @Autowired
+    private MeterRegistry meterRegistry;
 
     public Long createPost(PostRequestDto postDto) {
         String savedFileName = fileStorageUtil.uploadFile(postDto.getAuthorId(),postDto.getImageFile());
@@ -47,7 +50,10 @@ public class PostService {
                 .imageFileName(savedFileName)
                 .build();
 
-        return postRepository.save(post).getPostId();
+        Long postId = postRepository.save(post).getPostId();
+        meterRegistry.counter("posts.operations", "operation", "created").increment();
+
+        return postId;
     }
 
     public List<PostResponseDto> getAllPosts() {

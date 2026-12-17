@@ -1,6 +1,8 @@
 spring:
   application:
     name: "gatewayserver"
+  reactor:
+    context-propagation: auto # This tells Reactor to automatically carry context — like the active trace/span — across thread hops between operators
   config:
     import: "optional:configserver:http://localhost:8071/"
   rabbitmq:
@@ -10,13 +12,15 @@ spring:
     password: "guest"
   cloud:
     gateway:
-      discovery:
-        locator:
-          enabled: false
-          lowerCaseServiceId: true
-      httpclient:
-        connect-timeout: 1000
-        response-timeout: 16000
+      server:
+        webflux:
+          discovery:
+            locator:
+              enabled: false
+              lowerCaseServiceId: true
+          httpclient:
+            connect-timeout: 1000
+            response-timeout: 16000
   data:
     redis:
       connect-timeout: 2s
@@ -35,6 +39,29 @@ management:
   info:
     env:
       enabled: true
+  opentelemetry:
+    resource-attributes:
+      service.name: ${spring.application.name}
+      deployment.environment: "development"
+    logging:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/logs
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        url: http://localhost:4318/v1/metrics
+        step: 10s
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 info:
   app:
@@ -43,6 +70,8 @@ info:
     version: "1.0.0"
 
 logging:
+  pattern:
+    console: ${CONSOLE_LOG_PATTERN:%green(%d{HH:mm:ss.SSS}) %blue(%-5level) %red([%thread]) %yellow(%logger{15}) %magenta([traceId=%X{traceId:-},spanId=%X{spanId:-}]) - %cyan(%msg%n)}
   level:
     com.marox.gatewayserver: DEBUG
     org.springframework.cloud.gateway: DEBUG
